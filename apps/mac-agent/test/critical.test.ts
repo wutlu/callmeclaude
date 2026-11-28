@@ -137,6 +137,10 @@ test('UUIDs are not card numbers, real card numbers still are', () => {
   assert.equal(criticalReason('Bash', { command: 'echo 99999999-2222-3333-4444-555555555555' }), undefined);
   assert.equal(criticalReason('Bash', { command: 'echo 4242 4242 4242 4242' }), 'contains a card number');
   assert.equal(criticalReason('Bash', { command: 'echo 4242424242424242' }), 'contains a card number');
+  for (const n of ['5555555555554444', '2223003122003222', '378282246310005', '6011111111111117', '9792030000000000'])
+    assert.equal(criticalReason('Bash', { command: `echo ${n}` }), 'contains a card number', n);
+  // Long ids that happen to pass Luhn but have no card shape (a tweet id).
+  assert.equal(criticalReason('Bash', { command: 'python3 -c "i=2126254520334229508; print(i>>22)"' }), undefined);
   assert.equal(criticalReason('mcp__claude-in-chrome__form_input', { ref: 'x', value: '4242-4242-4242-4242' }), 'enters a card number');
 });
 

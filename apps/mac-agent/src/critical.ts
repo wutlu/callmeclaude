@@ -13,12 +13,33 @@ const MONEY_OR_ACCOUNT =
 
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
+/**
+ * Issuer prefix and length of real card networks. Luhn alone lets 1 in 10 long ids through (tweet ids, snowflakes,
+ * millisecond timestamps); a card also has to start like a card and be that network's length.
+ */
+const CARD_SHAPES: [RegExp, number[]][] = [
+  [/^4/, [13, 16, 19]], // Visa
+  [/^(5[1-5]|2(2[2-9][1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720))/, [16]], // Mastercard
+  [/^3[47]/, [15]], // Amex
+  [/^(6011|64[4-9]|65)/, [16, 17, 18, 19]], // Discover
+  [/^35(2[89]|[3-8]\d)/, [16, 17, 18, 19]], // JCB
+  [/^3(0[0-5]|[689])/, [14, 15, 16, 17, 18, 19]], // Diners
+  [/^62/, [16, 17, 18, 19]], // UnionPay
+  [/^(50|5[6-9]|6[0-9])/, [13, 16, 19]], // Maestro
+  [/^9792/, [16]], // Troy
+  [/^220[0-4]/, [16]], // Mir
+];
+
+function cardShape(d: string): boolean {
+  return CARD_SHAPES.some(([p, lens]) => p.test(d) && lens.includes(d.length));
+}
+
 /** A card number: 13-19 digits (optionally grouped) that pass the Luhn check, so ids and timestamps don't count. */
 function hasCard(text: string): boolean {
   // An all-digit UUID's last groups (4444-555555555555) look like a grouped card number; a card is never a UUID.
   for (const m of text.replace(UUID, ' ').match(/\b(?:\d[ -]?){12,18}\d\b/g) ?? []) {
     const d = m.replace(/\D/g, '');
-    if (d.length < 13 || d.length > 19) continue;
+    if (d.length < 13 || d.length > 19 || !cardShape(d)) continue;
     let sum = 0;
     for (let i = 0; i < d.length; i++) {
       let n = Number(d[d.length - 1 - i]);
